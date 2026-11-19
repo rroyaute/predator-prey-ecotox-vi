@@ -106,9 +106,9 @@ println("Warm up complete.")
 
 # --- MAIN COMPUTATION ---
 println("Starting computation.")
-individuals_pos  = generate_individuals(y_max, NEC, CV_y, CV_nec, rho, n_id) # Positive covariance between ymax and NEC
+individuals_pos  = generate_individuals(y_max, NEC, CV_y, CV_nec, rho,  n_id) # Positive covariance between ymax and NEC
 individuals_neg  = generate_individuals(y_max, NEC, CV_y, CV_nec, -rho, n_id) # Negative covariance between ymax and NEC
-individuals_null = generate_individuals(y_max, NEC, CV_y, CV_nec, 0, n_id) # ymax and NEC independent
+individuals_null = generate_individuals(y_max, NEC, CV_y, CV_nec, 0,    n_id) # ymax and NEC independent
 
 summary_pos  = simulate_dose_response(individuals_pos, Dose, beta, sigma)
 summary_neg  = simulate_dose_response(individuals_neg, Dose, beta, sigma)
@@ -125,8 +125,8 @@ function adding_d(summary, y_max)
     # summary[!, "d"] = abs.(summary.yhat_mean .- summary.yhat_mean[1])
     return summary
 end
-summary_pos  = adding_d(summary_pos, y_max)
-summary_neg  = adding_d(summary_neg, y_max)
+summary_pos  = adding_d(summary_pos,  y_max)
+summary_neg  = adding_d(summary_neg,  y_max)
 summary_null = adding_d(summary_null, y_max)
 
 println("Computation done.")
