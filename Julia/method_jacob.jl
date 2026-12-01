@@ -29,7 +29,8 @@ params_gen = (
 )
 
 # Integral 1 (equivalent to Int1)
-function int_1(R, a_max, theta_a, tau, h_min, h_max, theta_h, nu, z0, sigma)
+function int_1(R, p)
+    (; a_max, theta_a, tau, h_min, h_max, theta_h, nu, z0, sigma) = p
     f(z) = (attack(z, a_max, theta_a, tau) /
            (1 + attack(z, a_max, theta_a, tau) * handling(z, h_min, h_max, theta_h, nu) * R)) *
            pdist(z, z0, sigma)
@@ -38,7 +39,8 @@ function int_1(R, a_max, theta_a, tau, h_min, h_max, theta_h, nu, z0, sigma)
 end
 
 # Integral 2 (equivalent to Int2)
-function int_2(R, a_max, theta_a, tau, h_min, h_max, theta_h, nu, z0, sigma)
+function int_2(R, p)
+    (; a_max, theta_a, tau, h_min, h_max, theta_h, nu, z0, sigma) = p
     f(z) = begin
         atk = attack(z, a_max, theta_a, tau)
         hnd = handling(z, h_min, h_max, theta_h, nu)
@@ -53,47 +55,30 @@ end
 
 
 # Function whose root we solve for (FNum)
-function f_num(R, a_max, theta_a, tau, h_min, h_max, theta_h, nu, z0, sigma, m, epsilon)
-    R * int_1(R, a_max, theta_a, tau, h_min, h_max, theta_h, nu, z0, sigma) - m / epsilon
+function f_num(R, p)
+    (; m, epsilon) = p
+    R * int_1(R, p) - m / epsilon
 end
 
 # # Solve for R (equivalent to FindRoot)
 # R_sol = find_zero(
-#     R -> f_num(R,
-#                params_gen.a_max, params_gen.theta_a, params_gen.tau,
-#                params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-#                params_gen.z0, params_gen.sigma,
-#                params_gen.m, params_gen.epsilon),
+#     R -> f_num(R, params_gen),
 #     0.5
 # )
 
 # # Compute C_sol (equivalent to C_sol)
 # C_sol = (params_gen.r * R_sol * (1 - R_sol / params_gen.K)) /
-#        (R_sol * int_1(R_sol,
-#                      params_gen.a_max, params_gen.theta_a, params_gen.tau,
-#                      params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-#                      params_gen.z0, params_gen.sigma)
-#        )
+#        (R_sol * int_1(R_sol, params_gen))
 
 # println("R_sol = ", R_sol)
 # println("C_sol = ", C_sol)
 
-# j11 = params_gen.r * (1 - (2 * R_sol) / params_gen.K) -
-#        C_sol * int_2(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
-#                     params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-#                     params_gen.z0, params_gen.sigma)
+# j11 = params_gen.r * (1 - (2 * R_sol) / params_gen.K) - C_sol * int_2(R_sol, params_gen)
 
-# j12 = -R_sol * int_1(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
-#                     params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-#                     params_gen.z0, params_gen.sigma)
+# j12 = -R_sol * int_1(R_sol, params_gen)
+# j21 = params_gen.epsilon * C_sol * int_2(R_sol, params_gen)
 
-# j21 = params_gen.epsilon * C_sol * int_2(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
-#                                         params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-#                                         params_gen.z0, params_gen.sigma)
-
-# j22 = params_gen.epsilon * R_sol * int_1(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
-#                                         params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-#                                         params_gen.z0, params_gen.sigma) - params_gen.m
+# j22 = params_gen.epsilon * R_sol * int_1(R_sol, params_gen) - params_gen.m
 
 # jacobian_at_eq = [
 #     j11  j12;
@@ -120,30 +105,11 @@ function eq_sol(d_val, sigma_val)
             sigma = sigma_val
         )
     )
-    f_num_val(R) = f_num(
-        R,
-        params_spec.a_max,
-        params_spec.theta_a,
-        params_spec.tau,
-        params_spec.h_min,
-        params_spec.h_max,
-        params_spec.theta_h,
-        params_spec.nu,
-        params_spec.z0,
-        params_spec.sigma,
-        params_spec.m,
-        params_spec.epsilon
-    )
+    f_num_val(R) = f_num(R, params_spec)
     R_sol = find_zero(f_num_val, 0.5)
     C_sol = (
         params_spec.r * R_sol * (1 - R_sol / params_spec.K)) / (
-            R_sol * int_1(
-                R_sol,
-                params_spec.a_max, params_spec.theta_a, params_spec.tau,
-                params_spec.h_min, params_spec.h_max, params_spec.theta_h, params_spec.nu,
-                params_spec.z0, params_spec.sigma
-            )
-        )
+            R_sol * int_1(R_sol, params_spec))
     return R_sol, C_sol
 end
 
@@ -161,33 +127,16 @@ function det_tr(d_val, sigma_val, sol)
             sigma = sigma_val
         )
     )
-    j11 = params_spec.r * (1 - (2 * R_sol) / params_spec.K) -
-        C_sol * int_2(
-            R_sol, params_spec.a_max, params_spec.theta_a, params_spec.tau,
-            params_spec.h_min, params_spec.h_max, params_spec.theta_h, params_spec.nu,
-            params_spec.z0, params_spec.sigma
-        )
-    j12 = -R_sol * int_1(
-        R_sol, params_spec.a_max, params_spec.theta_a, params_spec.tau,
-        params_spec.h_min, params_spec.h_max, params_spec.theta_h, params_spec.nu,
-        params_spec.z0, params_spec.sigma
-    )
-    j21 = params_spec.epsilon * C_sol * int_2(
-        R_sol, params_spec.a_max, params_spec.theta_a, params_spec.tau,
-        params_spec.h_min, params_spec.h_max, params_spec.theta_h, params_spec.nu,
-        params_spec.z0, params_spec.sigma
-    )
-    j22 = params_spec.epsilon * R_sol * int_1(
-        R_sol, params_spec.a_max, params_spec.theta_a, params_spec.tau,
-        params_spec.h_min, params_spec.h_max, params_spec.theta_h, params_spec.nu,
-        params_spec.z0, params_spec.sigma
-    ) - params_spec.m
+    j11 = params_spec.r * (1 - (2 * R_sol) / params_spec.K) - C_sol * int_2(R_sol, params_spec)
+    j12 = -R_sol * int_1(R_sol, params_spec)
+    j21 = params_spec.epsilon * C_sol * int_2(R_sol, params_spec)
+    j22 = params_spec.epsilon * R_sol * int_1(R_sol, params_spec) - params_spec.m
     jacobian_at_eq = [
         j11  j12;
         j21  j22
     ]
     det_val = det(jacobian_at_eq)
-    tr_val = tr(jacobian_at_eq)
+    tr_val  = tr(jacobian_at_eq)
     return det_val, tr_val
 end
 
