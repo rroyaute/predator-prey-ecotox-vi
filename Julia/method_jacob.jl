@@ -57,66 +57,66 @@ function f_num(R, a_max, theta_a, tau, h_min, h_max, theta_h, nu, z0, sigma, m, 
     R * int_1(R, a_max, theta_a, tau, h_min, h_max, theta_h, nu, z0, sigma) - m / epsilon
 end
 
-# Solve for R (equivalent to FindRoot)
-R_sol = find_zero(
-    R -> f_num(R,
-               params_gen.a_max, params_gen.theta_a, params_gen.tau,
-               params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-               params_gen.z0, params_gen.sigma,
-               params_gen.m, params_gen.epsilon),
-    0.5
-)
+# # Solve for R (equivalent to FindRoot)
+# R_sol = find_zero(
+#     R -> f_num(R,
+#                params_gen.a_max, params_gen.theta_a, params_gen.tau,
+#                params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
+#                params_gen.z0, params_gen.sigma,
+#                params_gen.m, params_gen.epsilon),
+#     0.5
+# )
 
-# Compute C_sol (equivalent to C_sol)
-C_sol = (params_gen.r * R_sol * (1 - R_sol / params_gen.K)) /
-       (R_sol * int_1(R_sol,
-                     params_gen.a_max, params_gen.theta_a, params_gen.tau,
-                     params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-                     params_gen.z0, params_gen.sigma)
-       )
+# # Compute C_sol (equivalent to C_sol)
+# C_sol = (params_gen.r * R_sol * (1 - R_sol / params_gen.K)) /
+#        (R_sol * int_1(R_sol,
+#                      params_gen.a_max, params_gen.theta_a, params_gen.tau,
+#                      params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
+#                      params_gen.z0, params_gen.sigma)
+#        )
 
-println("R_sol = ", R_sol)
-println("C_sol = ", C_sol)
+# println("R_sol = ", R_sol)
+# println("C_sol = ", C_sol)
 
-j11 = params_gen.r * (1 - (2 * R_sol) / params_gen.K) -
-       C_sol * int_2(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
-                    params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-                    params_gen.z0, params_gen.sigma)
+# j11 = params_gen.r * (1 - (2 * R_sol) / params_gen.K) -
+#        C_sol * int_2(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
+#                     params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
+#                     params_gen.z0, params_gen.sigma)
 
-j12 = -R_sol * int_1(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
-                    params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-                    params_gen.z0, params_gen.sigma)
+# j12 = -R_sol * int_1(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
+#                     params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
+#                     params_gen.z0, params_gen.sigma)
 
-j21 = params_gen.epsilon * C_sol * int_2(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
-                                        params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-                                        params_gen.z0, params_gen.sigma)
+# j21 = params_gen.epsilon * C_sol * int_2(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
+#                                         params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
+#                                         params_gen.z0, params_gen.sigma)
 
-j22 = params_gen.epsilon * R_sol * int_1(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
-                                        params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
-                                        params_gen.z0, params_gen.sigma) - params_gen.m
+# j22 = params_gen.epsilon * R_sol * int_1(R_sol, params_gen.a_max, params_gen.theta_a, params_gen.tau,
+#                                         params_gen.h_min, params_gen.h_max, params_gen.theta_h, params_gen.nu,
+#                                         params_gen.z0, params_gen.sigma) - params_gen.m
 
-jacobian_at_eq = [
-    j11  j12;
-    j21  j22
-]
+# jacobian_at_eq = [
+#     j11  j12;
+#     j21  j22
+# ]
 
-println("Jacobian at equilibrium:")
-println(jacobian_at_eq)
+# println("Jacobian at equilibrium:")
+# println(jacobian_at_eq)
 
-det_val = det(jacobian_at_eq)
-tr_val = tr(jacobian_at_eq)
+# det_val = det(jacobian_at_eq)
+# tr_val = tr(jacobian_at_eq)
 
-println("det = ", det_val)
-println("tr  = ", tr_val)
-println("Delta = ", tr_val^2 - 4*det_val)
+# println("det = ", det_val)
+# println("tr  = ", tr_val)
+# println("Delta = ", tr_val^2 - 4*det_val)
 
 # Function finding the numerical equilibrium (EqSol):
 function eq_sol(d_val, sigma_val)
     params_spec = merge(
         params_gen,
         (
-            a_max = params_gen.z0 - d_val,
-            h_min = params_gen.z0 - d_val,
+            theta_a = params_gen.z0 - d_val,
+            theta_h = params_gen.z0 - d_val,
             sigma = sigma_val
         )
     )
@@ -147,8 +147,8 @@ function eq_sol(d_val, sigma_val)
     return R_sol, C_sol
 end
 
-test_sol = eq_sol(0.5,sqrt(3))
-println("test_sol = ", test_sol)
+# test_sol = eq_sol(0.5,sqrt(3))
+# println("test_sol = ", test_sol)
 
 # Function computing the det and tr from the equilibrium (DetTr)
 function det_tr(d_val, sigma_val, sol)
@@ -156,8 +156,8 @@ function det_tr(d_val, sigma_val, sol)
     params_spec = merge(
         params_gen,
         (
-            a_max = params_gen.z0 - d_val,
-            h_min = params_gen.z0 - d_val,
+            theta_a = params_gen.z0 - d_val,
+            theta_h = params_gen.z0 - d_val,
             sigma = sigma_val
         )
     )
@@ -191,8 +191,8 @@ function det_tr(d_val, sigma_val, sol)
     return det_val, tr_val
 end
 
-test_jacob = det_tr(0.5, sqrt(3), test_sol)
-println("test_jacob = ", test_jacob)
+# test_jacob = det_tr(0.5, sqrt(3), test_sol)
+# println("test_jacob = ", test_jacob)
 
 # Function classifying the stability class (Classifying)
 function classifying(d_val, sigma_val)
@@ -223,5 +223,5 @@ function classifying(d_val, sigma_val)
     end
 end
 
-test_class = classifying(0.5, sqrt(3))
-println("stability class: ", test_class)
+# test_class = classifying(0.5, sqrt(3))
+# println("stability class: ", test_class)
