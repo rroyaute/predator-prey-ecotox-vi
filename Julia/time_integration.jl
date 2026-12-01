@@ -30,6 +30,19 @@ function model!(du, u, p, t)
 
 end
 
+function interaction_rates(R, p)
+    (; a_max, theta_a, tau, h_min, h_max, theta_h, nu, z0, sigma, epsilon) = p
+    integrand_R(z) = (attack(z, a_max, theta_a, tau) /
+           (1 + attack(z, a_max, theta_a, tau) * handling(z, h_min, h_max, theta_h, nu) * R)) *
+           pdist(z, z0, sigma)
+    val_R, _ = quadgk(integrand_R, -Inf, Inf)
+    integrand_C(z) = (attack(z, a_max, theta_a, tau) /
+           (1 + attack(z, a_max, theta_a, tau) * handling(z, h_min, h_max, theta_h, nu) * R)^2) *
+           pdist(z, z0, sigma)
+    val_C, _ = quadgk(integrand_C, -Inf, Inf)
+    return [-val_R, epsilon * val_C]
+end
+
 # Parameters
 params_gen = (
     r       = 0.3,
@@ -75,3 +88,13 @@ plot(sol[1, :], sol[2, :],
      label = "Trajectory",
      linewidth = 2)
 savefig(joinpath(@__DIR__, "phase.png"))
+
+rates = interaction_rates.(sol[1, :], Ref(params_gen))
+
+# Plot interaction rates over time
+plot(sol.t, hcat(rates...)',
+     xlabel = "Time",
+     ylabel = "Interaction Rates",
+     label = ["Prey interaction strength" "Handling interaction strength"],
+     linewidth = 2)
+savefig(joinpath(@__DIR__, "interaction_rates.png"))
